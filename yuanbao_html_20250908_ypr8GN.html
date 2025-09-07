@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文明6BP联机系统</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --secondary-color: #3498db;
+            --team1-color: #e74c3c;
+            --team2-color: #27ae60;
+            --ban-color: #95a5a6;
+            --pick-color: #f39c12;
+            --success-color: #2ecc71;
+            --warning-color: #f1c40f;
+            --danger-color: #e74c3c;
+        }
+        
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Microsoft YaHei', Arial, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #2c5364);
+            color: #fff;
+            margin: 0;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: rgba(25, 35, 60, 0.8);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+        }
+        
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 20px;
+        }
+        
+        h1, h2, h3 {
+            margin: 0;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
+        }
+        
+        h1 {
+            color: #f1c40f;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+        
+        h2 {
+            color: var(--secondary-color);
+            margin: 15px 0;
+        }
+        
+        .online-panel {
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        
+        .connection-status {
+            display: inline-block;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            margin-bottom: 15px;
+        }
+        
+        .connected {
+            background: var(--success-color);
+        }
+        
+        .disconnected {
+            background: var(--danger-color);
+        }
+        
+        .room-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        input, button {
+            padding: 12px 15px;
+            border-radius: 5px;
+            border: none;
+            font-size: 1rem;
+        }
+        
+        input {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        button {
+            background: var(--secondary-color);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+        
+        button:hover {
+            background: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        button:disabled {
+            background: #7f8c8d;
+            cursor: not-allowed;
+            transform: none;
+        }
+        
+        .room-info {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 8px;
+            text-align: left;
+        }
+        
+        .game-stage {
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.07);
+            border-radius: 10px;
+            border-left: 4px solid var(--secondary-color);
+            display: none;
+        }
+        
+        .team-container {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .team {
+            flex: 1;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .team1 {
+            background: linear-gradient(to right, rgba(231, 76, 60, 0.15), rgba(231, 76, 60, 0.25));
+            border-top: 3px solid var(--team1-color);
+        }
+        
+        .team2 {
+            background: linear-gradient(to right, rgba(39, 174, 96, 0.15), rgba(39, 174, 96, 0.25));
+            border-top: 3px solid var(--team2-color);
+        }
+        
+        .team-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 20px;
+            color: #fff;
+        }
+        
+        .step-indicator {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+            position: relative;
+        }
+        
+        .step {
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #34495e;
+            color: #95a5a6;
+            margin: 0 10px;
+            font-weight: bold;
+            z-index: 1;
+            position: relative;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .step.active {
+            background: var(--secondary-color);
+            color: white;
+            transform: scale(1.15);
+            box-shadow: 0 0 15px rgba(52, 152, 219, 0.5);
+        }
+        
+        .step.completed {
+            background: #16a085;
+            color: white;
+        }
+        
+        .step-line {
+            position: absolute;
+            height: 4px;
+            background: #2c3e50;
+            top: 50%;
+            left: 50px;
+            right: 50px;
+            transform: translateY(-50%);
+        }
+        
+        .leader-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+        
+        .leader-card {
+            background: rgba(44, 62, 80, 0.9);
+            border-radius: 8px;
+            padding: 15px 10px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+        
+        .leader-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        
+        .leader-card.selected {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(52, 152, 219, 0.7);
+        }
+        
+        .leader-card.banned {
+            opacity: 0.5;
+            background: var(--ban-color);
+            cursor: not-allowed;
+        }
+        
+        .leader-card.picked {
+            opacity: 0.8;
+            background: var(--pick-color);
+            cursor: not-allowed;
+        }
+        
+        .banned-leader {
+            position: relative;
+        }
+        
+        .banned-leader:after {
+            content: "×";
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            font-size: 1.5rem;
+            color: var(--team1-color);
+            font-weight: bold;
+        }
+        
+        .action-panel {
+            display: flex;
+            justify-content: center;
+            margin: 30px 0;
+            gap: 20px;
+        }
+        
+        .result-panel {
+            display: none;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-top: 20px;
+        }
+        
+        .selected-leader {
+            margin: 10px 0;
+            padding: 15px;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+        
+        .team1-leader {
+            background: rgba(231, 76, 60, 0.2);
+            border-left: 5px solid var(--team1-color);
+        }
+        
+        .team2-leader {
+            background: rgba(39, 174, 96, 0.2);
+            border-left: 5px solid var(--team2-color);
+        }
+        
+        @media (max-width: 768px) {
+            .team-container {
+                flex-direction: column;
+            }
+            
+            .leader-grid {
+                grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+            }
+            
+            h1 {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>文明6BP联机系统</h1>
+            <p>创建房间 → 邀请队友 → 实时Ban/Pick → 完成</p>
+        </header>
+        
+        <!-- 联机功能面板 -->
+        <div class="online-panel">
+            <div class="connection-status disconnected" id="connectionStatus">未连接</div>
+            
+            <div class="room-actions">
+                <button id="createRoomBtn">创建房间</button>
+                <div>
+                    <input type="text" id="roomIdInput" placeholder="输入房间ID">
+                    <button id="joinRoomBtn">加入房间</button>
+                </div>
+            </div>
+            
+            <div class="room-info" id="roomInfo" style="display: none;">
+                <h3>房间信息</h3>
+                <p>房间ID: <strong id="currentRoomId"></strong></p>
+                <p>共享链接: <strong id="roomLink"></strong></p>
+                <p>你的队伍: <strong id="playerTeam"></strong></p>
+                <p>状态: <strong id="roomStatus">等待玩家加入...</strong></p>
+            </div>
+        </div>
+        
+        <!-- 步骤指示器 -->
+        <div class="step-indicator">
+            <div class="step" id="step1">1</div>
+            <div class="step" id="step2">2</div>
+            <div class="step" id="step3">3</div>
+            <div class="step-line"></div>
+        </div>
+        
+        <!-- 游戏阶段 -->
+        <div class="game-stage" id="poolSelection">
+            <h2>选择领袖池</h2>
+            <p>请为比赛选择两个领袖池，所有领袖将从这两个池中选出：</p>
+            
+            <div class="leader-grid" id="poolGrid">
+                <!-- 领袖池将通过JavaScript动态生成 -->
+            </div>
+        </div>
+        
+        <div class="game-stage" id="banStage">
+            <h2>禁选(Ban)阶段</h2>
+            <p>请为对方队伍禁选3位领袖：</p>
+            
+            <div class="team-container">
+                <div class="team team1">
+                    <div class="team-name">队伍1</div>
+                    <div id="team1BanGrid" class="leader-grid">
+                        <!-- 队伍1禁选的领袖 -->
+                    </div>
+                </div>
+                
+                <div class="team team2">
+                    <div class="team-name">队伍2</div>
+                    <div id="team2BanGrid" class="leader-grid">
+                        <!-- 队伍2禁选的领袖 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="game-stage" id="pickStage">
+            <h2>选择(Pick)阶段</h2>
+            <p>请为您所在的队伍选择3位领袖：</p>
+            
+            <div class="team-container">
+                <div class="team team1">
+                    <div class="team-name">队伍1</div>
+                    <div id="team1PickGrid" class="leader-grid">
+                        <!-- 队伍1选择的领袖 -->
+                    </div>
+                </div>
+                
+                <div class="team team2">
+                    <div class="team-name">队伍2</div>
+                    <div id="team2PickGrid" class="leader-grid">
+                        <!-- 队伍2选择的领袖 -->
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="result-panel" id="resultPanel">
+            <h2>BP结果</h2>
+            
+            <div class="selected-leaders">
+                <h3>队伍1的选择</h3>
+                <div id="team1Result" class="selected-leader team1-leader"></div>
+                
+                <h3>队伍2的选择</h3>
+                <div id="team2Result" class="selected-leader team2-leader"></div>
+                
+                <h3>被禁选的领袖</h3>
+                <div id="bannedLeaders" class="leader-grid"></div>
+            </div>
+        </div>
+        
+        <div class="action-panel">
+            <button id="prevBtn" disabled>上一步</button>
+            <button id="nextBtn">下一步</button>
+            <button id="resetBtn">重新开始</button>
+        </div>
+    </div>
+
+    <script>
+        // 领袖池数据
+        const leaderPools = [
+            {
+                id: "pool1",
+                name: "非洲及大洋洲地区",
+                leaders: ["阿曼妮托尔", "示巴女王", "克利奥帕特拉", "迪多", "姆本巴・恩津加", "沙卡", "曼沙・穆萨", "约翰・科廷"]
+            },
+            {
+                id: "pool2",
+                name: "东亚地区",
+                leaders: ["秦始皇", "武则天", "忽必烈", "成吉思汗", "世宗大王", "织田信长", "月护王", "甘地", "阇耶跋摩七世"]
+            },
+            {
+                id: "pool3",
+                name: "美洲地区",
+                leaders: ["蒙特祖玛二世", "六日夫人", "帕查库特克", "劳塔罗", "西奥多・罗斯福", "托马斯・杰斐逊", "西蒙・玻利瓦尔", "亚伯拉罕・林肯", "库佩", "卡美哈梅哈一世"]
+            },
+            {
+                id: "pool4",
+                name: "欧洲（除希腊）地区",
+                leaders: ["阿基坦的埃莉诺", "维多利亚", "罗伯特・布鲁斯", "腓力二世", "彼得大帝", "哈拉尔・哈德拉达", "凯瑟琳・德・美第奇", "洛伦佐・德・美第奇", "弗朗茨・约瑟夫", "玛丽・安托瓦内特", "伊丽莎白一世", "伊丽莎白二世"]
+            },
+            {
+                id: "pool5",
+                name: "中东及希腊地区",
+                leaders: ["伯利克里", "戈尔戈", "阿斯帕西娅", "大流士一世", "居鲁士大帝", "汉谟拉比", "亚述巴尼拔", "萨拉丁", "苏莱曼大帝", "穆罕默德二世", "大卫王", "亚历山大", "凯撒", "米特拉达梯"]
+            }
+        ];
+
+        // 游戏状态
+        const gameState = {
+            currentStep: 1,
+            selectedPools: [],
+            bannedLeaders: { team1: [], team2: [] },
+            pickedLeaders: { team1: [], team2: [] },
+            availableLeaders: [],
+            currentRoomId: null,
+            isHost: false,
+            playerTeam: null,
+            connectionStatus: 'disconnected'
+        };
+
+        // 初始化页面
+        document.addEventListener('DOMContentLoaded', () => {
+            renderPoolSelection();
+            initEventListeners();
+            checkUrlForRoomId();
+        });
+
+        // 检查URL中是否有房间ID参数
+        function checkUrlForRoomId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const roomId = urlParams.get('room');
+            
+            if (roomId) {
+                document.getElementById('roomIdInput').value = roomId;
+            }
+        }
+
+        // 渲染领袖池选择界面
+        function renderPoolSelection() {
+            const poolGrid = document.getElementById('poolGrid');
+            poolGrid.innerHTML = '';
+            
+            leaderPools.forEach(pool => {
+                const poolElement = document.createElement('div');
+                poolElement.className = 'leader-card';
+                poolElement.dataset.poolId = pool.id;
+                poolElement.innerHTML = `<h3>${pool.name}</h3><small>${pool.leaders.length}位领袖</small>`;
+                
+                poolElement.addEventListener('click', () => {
+                    if (gameState.selectedPools.includes(pool.id)) {
+                        // 取消选择
+                        gameState.selectedPools = gameState.selectedPools.filter(id => id !== pool.id);
+                        poolElement.classList.remove('selected');
+                    } else if (gameState.selectedPools.length < 2) {
+                        // 选择池
+                        gameState.selectedPools.push(pool.id);
+                        poolElement.classList.add('selected');
+                    }
+                    
+                    // 更新下一步按钮状态
+                    document.getElementById('nextBtn').disabled = gameState.selectedPools.length !== 2;
+                });
+                
+                poolGrid.appendChild(poolElement);
+            });
+        }
+
+        // 初始化事件监听
+        function initEventListeners() {
+            document.getElementById('nextBtn').addEventListener('click', nextStep);
+            document.getElementById('prevBtn').addEventListener('click', prevStep);
+            document.getElementById('resetBtn').addEventListener('click', resetGame);
+            
+            // 联机功能事件监听
+            document.getElementById('createRoomBtn').addEventListener('click', createRoom);
+            document.getElementById('joinRoomBtn').addEventListener('click', joinRoom);
+        }
+
+        // 创建房间
+        function createRoom() {
+            const roomId = generateRoomId();
+            gameState.currentRoomId = roomId;
+            gameState.isHost = true;
+            gameState.playerTeam = 'team1';
+            
+            // 显示房间信息
+            document.getElementById('roomInfo').style.display = 'block';
+            document.getElementById('currentRoomId').textContent = roomId;
+            document.getElementById('roomLink').textContent = window.location.href.split('?')[0] + '?room=' + roomId;
+            document.getElementById('playerTeam').textContent = '队伍1';
+            document.getElementById('connectionStatus').className = 'connection-status connected';
+            document.getElementById('connectionStatus').textContent = '已连接（房主）';
+            
+            // 模拟联机环境（实际应用中应替换为真实的WebSocket或WebRTC连接）
+            simulateOnlineConnection(roomId);
+        }
+
+        // 加入房间
+        function joinRoom() {
+            const roomId = document.getElementById('roomIdInput').value.trim();
+            if (!roomId) {
+                alert('请输入房间ID');
+                return;
+            }
+            
+            gameState.currentRoomId = roomId;
+            gameState.isHost = false;
+            gameState.playerTeam = 'team2';
+            
+            // 显示房间信息
+            document.getElementById('roomInfo').style.display = 'block';
+            document.getElementById('currentRoomId').textContent = roomId;
+            document.getElementById('roomLink').textContent = window.location.href.split('?')[0] + '?room=' + roomId;
+            document.getElementById('playerTeam').textContent = '队伍2';
+            document.getElementById('connectionStatus').className = 'connection-status connected';
+            document.getElementById('connectionStatus').textContent = '已连接';
+            document.getElementById('roomStatus').textContent = '已加入房间';
+            
+            // 模拟联机环境
+            simulateOnlineConnection(roomId);
+        }
+
+        // 生成随机房间ID
+        function generateRoomId() {
+            return Math.random().toString(36).substring(2, 8).toUpperCase();
+        }
+
+        // 模拟联机连接（实际项目中应使用WebSocket或WebRTC）
+        function simulateOnlineConnection(roomId) {
+            // 这里只是模拟，实际应用中应建立真实的网络连接
+            console.log(`模拟连接到房间: ${roomId}`);
+            
+            // 启用游戏阶段
+            document.getElementById('poolSelection').style.display = 'block';
+            document.getElementById('step1').classList.add('active');
+        }
+
+        // 下一步
+        function nextStep() {
+            if (gameState.currentStep === 1) {
+                // 进入Ban阶段
+                if (gameState.selectedPools.length !== 2) {
+                    alert('请选择2个领袖池');
+                    return;
+                }
+                
+                // 合并选择的领袖池
+                const selectedPools = leaderPools.filter(pool => 
+                    gameState.selectedPools.includes(pool.id)
+                );
+                
+                gameState.availableLeaders = [];
+                selectedPools.forEach(pool => {
+                    gameState.availableLeaders = gameState.availableLeaders.concat(pool.leaders);
+                });
+                
+                // 显示Ban阶段
+                document.getElementById('poolSelection').style.display = 'none';
+                document.getElementById('banStage').style.display = 'block';
+                
+                // 渲染Ban网格
+                renderBanGrid();
+                
+                // 更新步骤指示器
+                document.getElementById('step1').classList.remove('active');
+                document.getElementById('step1').classList.add('completed');
+                document.getElementById('step2').classList.add('active');
+                
+                // 更新按钮状态
+                document.getElementById('prevBtn').disabled = false;
+                gameState.currentStep = 2;
+            } 
+            else if (gameState.currentStep === 2) {
+                // 进入Pick阶段
+                if (gameState.bannedLeaders.team1.length !== 3 || 
+                    gameState.bannedLeaders.team2.length !== 3) {
+                    alert('双方必须各禁选3位领袖');
+                    return;
+                }
+                
+                // 显示Pick阶段
+                document.getElementById('banStage').style.display = 'none';
+                document.getElementById('pickStage').style.display = 'block';
+                
+                // 渲染Pick网格
+                renderPickGrid();
+                
+                // 更新步骤指示器
+                document.getElementById('step2').classList.remove('active');
+                document.getElementById('step2').classList.add('completed');
+                document.getElementById('step3').classList.add('active');
+                
+                // 更新按钮文本
+                document.getElementById('nextBtn').textContent = '完成';
+                gameState.currentStep = 3;
+            }
+            else if (gameState.currentStep === 3) {
+                // 完成BP，显示结果
+                if (gameState.pickedLeaders.team1.length !== 3 || 
+                    gameState.pickedLeaders.team2.length !== 3) {
+                    alert('双方必须各选择3位领袖');
+                    return;
+                }
+                
+                document.getElementById('pickStage').style.display = 'none';
+                document.getElementById('resultPanel').style.display = 'block';
+                document.getElementById('nextBtn').style.display = 'none';
+                
+                // 显示结果
+                showResults();
+            }
+        }
+
+        // 上一步
+        function prevStep() {
+            if (gameState.currentStep === 2) {
+                // 回到领袖池选择
+                document.getElementById('banStage').style.display = 'none';
+                document.getElementById('poolSelection').style.display = 'block';
+                
+                document.getElementById('step1').classList.add('active');
+                document.getElementById('step1').classList.remove('completed');
+                document.getElementById('step2').classList.remove('active');
+                
+                document.getElementById('prevBtn').disabled = true;
+                gameState.currentStep = 1;
+            }
+            else if (gameState.currentStep === 3) {
+                // 回到Ban阶段
+                document.getElementById('pickStage').style.display = 'none';
+                document.getElementById('banStage').style.display = 'block';
+                
+                document.getElementById('step2').classList.add('active');
+                document.getElementById('step2').classList.remove('completed');
+                document.getElementById('step3').classList.remove('active');
+                
+                document.getElementById('nextBtn').textContent = '下一步';
+                gameState.currentStep = 2;
+            }
+        }
+
+        // 渲染Ban网格
+        function renderBanGrid() {
+            const team1BanGrid = document.getElementById('team1BanGrid');
+            const team2BanGrid = document.getElementById('team2BanGrid');
+            
+            team1BanGrid.innerHTML = '';
+            team2BanGrid.innerHTML = '';
+            
+            gameState.availableLeaders.forEach(leader => {
+                // 队伍1的Ban选界面
+                const leaderElement1 = document.createElement('div');
+                leaderElement1.className = 'leader-card';
+                leaderElement1.textContent = leader;
+                leaderElement1.addEventListener('click', () => {
+                    if (gameState.playerTeam === 'team1' && gameState.bannedLeaders.team1.length < 3) {
+                        banLeader(leader, 'team1');
+                        leaderElement1.classList.add('banned');
+                    }
+                });
+                team1BanGrid.appendChild(leaderElement1);
+                
+                // 队伍2的Ban选界面
+                const leaderElement2 = document.createElement('div');
+                leaderElement2.className = 'leader-card';
+                leaderElement2.textContent = leader;
+                leaderElement2.addEventListener('click', () => {
+                    if (gameState.playerTeam === 'team2' && gameState.bannedLeaders.team2.length < 3) {
+                        banLeader(leader, 'team2');
+                        leaderElement2.classList.add('banned');
+                    }
+                });
+                team2BanGrid.appendChild(leaderElement2);
+            });
+        }
+
+        // Ban领袖
+        function banLeader(leader, team) {
+            if (gameState.bannedLeaders[team].length >= 3) {
+                alert('已达到最大Ban选数量');
+                return;
+            }
+            
+            if (!gameState.availableLeaders.includes(leader)) {
+                alert('该领袖不可用');
+                return;
+            }
+            
+            gameState.bannedLeaders[team].push(leader);
+            
+            // 从可用领袖中移除（注意：这里只对对方队伍生效）
+            if (team !== gameState.playerTeam) {
+                gameState.availableLeaders = gameState.availableLeaders.filter(l => l !== leader);
+            }
+            
+            // 更新UI
+            updateBanUI();
+            
+            // 检查是否双方都完成了Ban选
+            checkBanCompletion();
+        }
+
+        // 更新Ban选UI
+        function updateBanUI() {
+            // 更新队伍1的Ban选计数
+            const team1Count = document.createElement('div');
+            team1Count.textContent = `已Ban: ${gameState.bannedLeaders.team1.length}/3`;
+            document.getElementById('team1BanGrid').prepend(team1Count);
+            
+            // 更新队伍2的Ban选计数
+            const team2Count = document.createElement('div');
+            team2Count.textContent = `已Ban: ${gameState.bannedLeaders.team2.length}/3`;
+            document.getElementById('team2BanGrid').prepend(team2Count);
+        }
+
+        // 检查Ban选是否完成
+        function checkBanCompletion() {
+            if (gameState.bannedLeaders.team1.length === 3 && 
+                gameState.bannedLeaders.team2.length === 3) {
+                document.getElementById('nextBtn').disabled = false;
+            }
+        }
+
+        // 渲染Pick网格
+        function renderPickGrid() {
+            const team1PickGrid = document.getElementById('team1PickGrid');
+            const team2PickGrid = document.getElementById('team2PickGrid');
+            
+            team1PickGrid.innerHTML = '';
+            team2PickGrid.innerHTML = '';
+            
+            gameState.availableLeaders.forEach(leader => {
+                // 队伍1的Pick界面
+                const leaderElement1 = document.createElement('div');
+                leaderElement1.className = 'leader-card';
+                leaderElement1.textContent = leader;
+                leaderElement1.addEventListener('click', () => {
+                    if (gameState.playerTeam === 'team1' && gameState.pickedLeaders.team1.length < 3) {
+                        pickLeader(leader, 'team1');
+                        leaderElement1.classList.add('picked');
+                    }
+                });
+                team1PickGrid.appendChild(leaderElement1);
+                
+                // 队伍2的Pick界面
+                const leaderElement2 = document.createElement('div');
+                leaderElement2.className = 'leader-card';
+                leaderElement2.textContent = leader;
+                leaderElement2.addEventListener('click', () => {
+                    if (gameState.playerTeam === 'team2' && gameState.pickedLeaders.team2.length < 3) {
+                        pickLeader(leader, 'team2');
+                        leaderElement2.classList.add('picked');
+                    }
+                });
+                team2PickGrid.appendChild(leaderElement2);
+            });
+        }
+
+        // Pick领袖
+        function pickLeader(leader, team) {
+            if (gameState.pickedLeaders[team].length >= 3) {
+                alert('已达到最大选择数量');
+                return;
+            }
+            
+            if (!gameState.availableLeaders.includes(leader)) {
+                alert('该领袖不可用');
+                return;
+            }
+            
+            gameState.pickedLeaders[team].push(leader);
+            gameState.availableLeaders = gameState.availableLeaders.filter(l => l !== leader);
+            
+            // 更新UI
+            updatePickUI();
+            
+            // 检查是否双方都完成了Pick
+            checkPickCompletion();
+        }
+
+        // 更新Pick选UI
+        function updatePickUI() {
+            // 更新队伍1的Pick选计数
+            const team1Count = document.createElement('div');
+            team1Count.textContent = `已选: ${gameState.pickedLeaders.team1.length}/3`;
+            document.getElementById('team1PickGrid').prepend(team1Count);
+            
+            // 更新队伍2的Pick选计数
+            const team2Count = document.createElement('div');
+            team2Count.textContent = `已选: ${gameState.pickedLeaders.team2.length}/3`;
+            document.getElementById('team2PickGrid').prepend(team2Count);
+        }
+
+        // 检查Pick选是否完成
+        function checkPickCompletion() {
+            if (gameState.pickedLeaders.team1.length === 3 && 
+                gameState.pickedLeaders.team2.length === 3) {
+                document.getElementById('nextBtn').disabled = false;
+            }
+        }
+
+        // 显示结果
+        function showResults() {
+            // 显示队伍1的选择
+            const team1Result = document.getElementById('team1Result');
+            team1Result.innerHTML = '';
+            gameState.pickedLeaders.team1.forEach(leader => {
+                const leaderElement = document.createElement('div');
+                leaderElement.textContent = leader;
+                team1Result.appendChild(leaderElement);
+            });
+            
+            // 显示队伍2的选择
+            const team2Result = document.getElementById('team2Result');
+            team2Result.innerHTML = '';
+            gameState.pickedLeaders.team2.forEach(leader => {
+                const leaderElement = document.createElement('div');
+                leaderElement.textContent = leader;
+                team2Result.appendChild(leaderElement);
+            });
+            
+            // 显示被禁选的领袖
+            const bannedLeaders = document.getElementById('bannedLeaders');
+            bannedLeaders.innerHTML = '';
+            
+            const allBanned = [...new Set([...gameState.bannedLeaders.team1, ...gameState.bannedLeaders.team2])];
+            allBanned.forEach(leader => {
+                const leaderElement = document.createElement('div');
+                leaderElement.className = 'leader-card banned';
+                leaderElement.textContent = leader;
+                bannedLeaders.appendChild(leaderElement);
+            });
+        }
+
+        // 重置游戏
+        function resetGame() {
+            // 重置游戏状态
+            gameState.currentStep = 1;
+            gameState.selectedPools = [];
+            gameState.bannedLeaders = { team1: [], team2: [] };
+            gameState.pickedLeaders = { team1: [], team2: [] };
+            gameState.availableLeaders = [];
+            
+            // 重置UI
+            document.getElementById('poolSelection').style.display = 'block';
+            document.getElementById('banStage').style.display = 'none';
+            document.getElementById('pickStage').style.display = 'none';
+            document.getElementById('resultPanel').style.display = 'none';
+            
+            document.getElementById('step1').classList.remove('completed');
+            document.getElementById('step2').classList.remove('completed', 'active');
+            document.getElementById('step3').classList.remove('completed', 'active');
+            document.getElementById('step1').classList.add('active');
+            
+            document.getElementById('nextBtn').style.display = 'block';
+            document.getElementById('nextBtn').textContent = '下一步';
+            document.getElementById('nextBtn').disabled = true;
+            document.getElementById('prevBtn').disabled = true;
+            
+            // 重新渲染领袖池选择
+            renderPoolSelection();
+            
+            // 隐藏房间信息
+            document.getElementById('roomInfo').style.display = 'none';
+            document.getElementById('connectionStatus').className = 'connection-status disconnected';
+            document.getElementById('connectionStatus').textContent = '未连接';
+            
+            // 重置联机状态
+            gameState.currentRoomId = null;
+            gameState.isHost = false;
+            gameState.playerTeam = null;
+            gameState.connectionStatus = 'disconnected';
+        }
+    </script>
+</body>
+</html>
